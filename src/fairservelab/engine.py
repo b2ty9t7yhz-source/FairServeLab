@@ -219,19 +219,19 @@ def simulate(
             )
 
         while len(running) < config.workers and len(scheduler):
-            request = scheduler.dequeue(now)
-            if request is None:
+            next_request = scheduler.dequeue(now)
+            if next_request is None:
                 raise SimulationInvariantError("nonempty scheduler returned no request")
-            _transition(states, request.request_id, RequestState.RUNNING)
-            completion_time = now + request.service_time
+            _transition(states, next_request.request_id, RequestState.RUNNING)
+            completion_time = now + next_request.service_time
             heapq.heappush(
                 running,
-                (completion_time, request.request_id, now, request),
+                (completion_time, next_request.request_id, now, next_request),
             )
             intervals.append(
                 ServiceInterval(
-                    request_id=request.request_id,
-                    tenant_id=request.tenant_id,
+                    request_id=next_request.request_id,
+                    tenant_id=next_request.tenant_id,
                     start=now,
                     end=completion_time,
                 )
@@ -242,7 +242,7 @@ def simulate(
                 running,
                 now,
                 EventType.STARTED,
-                request,
+                next_request,
                 RequestState.RUNNING,
             )
 

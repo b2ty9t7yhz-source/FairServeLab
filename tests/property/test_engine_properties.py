@@ -67,7 +67,8 @@ def test_terminal_partition_and_resource_bounds(
     assert all(sample.in_system <= capacity for sample in run.queue_samples)
     for result in run.results:
         if result.state is RequestState.COMPLETED:
-            assert (
-                result.completion_time
-                == result.start_time + result.request.service_time
-            )  # type: ignore[operator]
+            assert result.start_time is not None
+            assert result.completion_time is not None
+            assert result.completion_time == (
+                result.start_time + result.request.service_time
+            )

@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=69"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -9,21 +9,70 @@ description = "Deterministic experiments for admission control and fair scheduli
 readme = "README.md"
 requires-python = ">=3.11"
 authors = [{ name = "FairServeLab Contributors" }]
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = [
+  "admission-control",
+  "discrete-event-simulation",
+  "fair-queueing",
+  "scheduling",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Science/Research",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Typing :: Typed",
+]
 dependencies = ["matplotlib>=3.9,<4"]
 
 [project.scripts]
 fairservelab = "fairservelab.cli:main"
 
+[project.urls]
+Documentation = "https://github.com/b2ty9t7yhz-source/FairServeLab#readme"
+Issues = "https://github.com/b2ty9t7yhz-source/FairServeLab/issues"
+Repository = "https://github.com/b2ty9t7yhz-source/FairServeLab"
+
 [project.optional-dependencies]
-test = ["hypothesis>=6.120,<7", "pytest>=8,<9", "ruff>=0.9,<1"]
+test = [
+  "build>=1.5,<2",
+  "hypothesis>=6.120,<7",
+  "mypy>=2.3,<3",
+  "pytest>=8,<9",
+  "pytest-cov>=7.1,<8",
+  "ruff>=0.9,<1",
+]
 
 [tool.pytest.ini_options]
-addopts = "-ra"
+addopts = "-ra --strict-config --strict-markers --cov=fairservelab --cov-report=term-missing:skip-covered"
 pythonpath = ["src"]
 testpaths = ["tests"]
 
+[tool.coverage.run]
+source = ["fairservelab"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+skip_covered = true
+
+[tool.mypy]
+files = ["src"]
+ignore_missing_imports = true
+no_site_packages = true
+python_version = "3.11"
+strict = true
+
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+fairservelab = ["py.typed"]
 
 [tool.ruff]
 line-length = 88

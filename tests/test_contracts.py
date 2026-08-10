@@ -93,7 +93,7 @@ def test_request_rejects_deadline_before_arrival() -> None:
 )
 def test_legal_transitions(current: RequestState, target: RequestState) -> None:
     assert can_transition(current, target)
-    assert require_transition(current, target) is None
+    require_transition(current, target)
 
 
 @pytest.mark.parametrize(

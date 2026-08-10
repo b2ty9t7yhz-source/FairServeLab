@@ -288,7 +288,7 @@ def _priority_starvation() -> tuple[Request, ...]:
 
 
 def _weighted_saturation() -> tuple[Request, ...]:
-    requests = []
+    requests: list[Request] = []
     for tenant, weight in (("tenant-a", 1), ("tenant-b", 2), ("tenant-c", 4)):
         requests.extend(
             _request(f"{tenant}-{index:03d}", tenant, 0, 5, weight=weight)

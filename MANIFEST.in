@@ -1,0 +1,8 @@
+include CHANGELOG.md
+include CITATION.cff
+include CONTRIBUTING.md
+include LICENSE
+include README.md
+recursive-include benchmarks *.csv *.json *.md
+recursive-include docs *.md *.png
+recursive-include tests *.py
