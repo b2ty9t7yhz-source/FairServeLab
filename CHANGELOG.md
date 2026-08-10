@@ -9,5 +9,8 @@
 - Added aggregate and per-tenant metrics.
 - Added CSV, JSON, JSONL, Markdown, and PNG artifacts.
 - Added eleven controlled synthetic benchmark scenarios.
-- Added unit, integration, and property-based tests.
+- Added a one-command full-suite runner with scenario and trace provenance.
+- Added unit, integration, property-based, CLI, and deterministic artifact tests.
+- Added strict source type checking and a 90% coverage gate.
 - Added CI and architecture, metrics, methodology, and limitation docs.
+- Added reproduced benchmark evidence and a related-work boundary.

@@ -44,6 +44,12 @@ The metrics layer is read-only. It derives aggregate and per-tenant metrics
 from one completed `SimulationRun`. The artifact layer writes stable evidence
 and plots without mutating the run.
 
+The benchmark layer loads versioned scenario controls and invokes the same
+engine for every labeled policy. `run_benchmark_suite` discovers scenario JSON
+in sorted order, rejects unsafe or duplicate scenario names, and writes a
+suite-level index containing both scenario and trace digests. It does not alter
+the scenario inputs.
+
 ## Determinism
 
 - Time values are integer microseconds.

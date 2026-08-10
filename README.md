@@ -1,5 +1,7 @@
 # FairServeLab
 
+[![CI](https://github.com/b2ty9t7yhz-source/FairServeLab/actions/workflows/ci.yml/badge.svg)](https://github.com/b2ty9t7yhz-source/FairServeLab/actions/workflows/ci.yml)
+
 FairServeLab is a deterministic, trace-driven experiment framework for
 comparing admission control and multi-tenant request scheduling under identical
 synthetic workloads.
@@ -11,6 +13,20 @@ tenant-level, queue, latency, throughput, deadline, and fairness evidence.
 FairServeLab is not a production rate limiter, a replacement for Envoy, or
 evidence of real server throughput. Service times are known from the offline
 trace and all reported performance is simulated logical time.
+
+## Why FairServeLab
+
+Production systems such as Envoy and Netflix concurrency-limits enforce live
+traffic policies. FairServeLab addresses a different question: when arrivals,
+request costs, worker count, capacity, and event semantics remain fixed, how
+does the selected admission or scheduling policy change latency, outcomes, and
+per-tenant fairness?
+
+The framework makes that comparison inspectable through versioned trace bytes,
+SHA-256 provenance, immutable lifecycle records, explicit formulas, controlled
+scenarios, and deterministic result artifacts. See
+[Related Work and Project Boundary](docs/related-work.md) for the scoped
+comparison.
 
 ## V1 capabilities
 
@@ -30,7 +46,21 @@ trace and all reported performance is simulated logical time.
 - JSON, CSV, JSONL, Markdown, and PNG artifacts
 - Eleven controlled synthetic benchmark scenarios
 - Unit, integration, property-based, and deterministic replay tests
+- Strict static type checking and a 90% test-coverage gate
 - GitHub Actions CI
+
+## Verified benchmark snapshot
+
+The built-in catalog contains 11 scenarios and 53 declared policy replays. A
+single command runs the full suite and writes a provenance index. The checked
+snapshot below comes from the `weighted_saturation` scenario: all five policies
+complete 30 requests inside the same horizon at 200,000 requests per simulated
+second, while their weight-normalized service allocation differs.
+
+![Throughput and weight-normalized fairness under weighted saturation](docs/assets/weighted-saturation-fairness.png)
+
+See [Reproduced V1 Results](docs/benchmark-results.md) for exact trace hashes,
+scenario hashes, tables, reproduction commands, and interpretation limits.
 
 ## Installation
 
@@ -51,6 +81,14 @@ Materialize the versioned built-in benchmark inputs:
 
 ```bash
 .venv/bin/fairservelab materialize-suite --root benchmarks
+```
+
+Run all 11 controlled scenarios:
+
+```bash
+.venv/bin/fairservelab benchmark-suite \
+  --root benchmarks \
+  --output results/v1
 ```
 
 Run one controlled comparison:
@@ -90,7 +128,10 @@ Generate a separate fixed-seed trace:
 
 ```bash
 .venv/bin/python -m ruff check .
+.venv/bin/python -m ruff format --check .
+.venv/bin/python -m mypy
 .venv/bin/python -m pytest
+.venv/bin/python -m build
 ```
 
 ## Documentation
@@ -101,8 +142,11 @@ Generate a separate fixed-seed trace:
 - [Scheduler specifications](docs/schedulers.md)
 - [Metrics](docs/metrics.md)
 - [Benchmark methodology](docs/benchmark-methodology.md)
+- [Reproduced V1 results](docs/benchmark-results.md)
+- [Related work and project boundary](docs/related-work.md)
 - [Limitations](docs/limitations.md)
 - [Benchmark catalog](benchmarks/README.md)
+- [Contributing](CONTRIBUTING.md)
 
 ## Output contract
 
@@ -121,6 +165,10 @@ plots/per_tenant_service.png
 
 A multi-policy scenario additionally writes `comparison.json`,
 `comparison.csv`, `comparison.md`, and three comparison plots.
+
+A full-suite run writes `suite.json` and `suite.md` at its root. The JSON index
+records every scenario and trace digest, replay count, and relative result
+directory.
 
 ## License
 

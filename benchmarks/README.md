@@ -24,4 +24,20 @@ Regenerate the catalog with:
 fairservelab materialize-suite --root benchmarks
 ```
 
+Run all 11 scenarios and 53 policy replays with:
+
+```bash
+fairservelab benchmark-suite --root benchmarks --output results/v1
+```
+
+The resulting `suite.json` records scenario digests, trace digests, replay
+counts, and relative output paths. To inspect one controlled claim in
+isolation:
+
+```bash
+fairservelab benchmark \
+  --scenario benchmarks/scenarios/weighted_saturation.json \
+  --output results/weighted_saturation
+```
+
 All inputs are synthetic and contain no patient data.
