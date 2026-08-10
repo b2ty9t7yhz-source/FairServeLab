@@ -19,6 +19,7 @@ test = ["hypothesis>=6.120,<7", "pytest>=8,<9", "ruff>=0.9,<1"]
 
 [tool.pytest.ini_options]
 addopts = "-ra"
+pythonpath = ["src"]
 testpaths = ["tests"]
 
 [tool.setuptools.packages.find]

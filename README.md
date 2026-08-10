@@ -38,8 +38,12 @@ FairServeLab requires Python 3.11 or newer.
 
 ```bash
 python3 -m venv .venv
-.venv/bin/python -m pip install -e '.[test]'
+.venv/bin/python -m pip install '.[test]'
 ```
+
+Reinstall after changing package source so the environment contains the current
+code. Repository tests also add `src` explicitly and do not depend on editable
+install path hooks.
 
 ## Quick start
 
