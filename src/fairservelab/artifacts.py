@@ -328,18 +328,31 @@ def _plot_latency_comparison(
 def _plot_throughput_fairness(
     path: Path, entries: tuple[tuple[str, SimulationRun, MetricsReport], ...]
 ) -> None:
-    figure, axis = plt.subplots(figsize=(7, 5))
-    for label, _, report in entries:
-        fairness = report.summary.jain_fairness
-        if fairness is not None:
-            axis.scatter(report.summary.throughput_per_second, fairness, label=label)
-    axis.set(
-        title="Throughput–fairness tradeoff",
-        xlabel="Requests / simulated second",
-        ylabel="Jain weighted fairness",
+    labels = [entry[0] for entry in entries]
+    throughput = [entry[2].summary.throughput_per_second for entry in entries]
+    fairness = [entry[2].summary.jain_fairness for entry in entries]
+    positions = list(range(len(labels)))
+    figure, (throughput_axis, fairness_axis) = plt.subplots(1, 2, figsize=(11, 4.8))
+    throughput_axis.bar(positions, throughput)
+    throughput_axis.set(
+        title="Throughput",
+        ylabel="Requests / simulated second",
+    )
+    fairness_axis.bar(
+        positions,
+        [value if value is not None else 0 for value in fairness],
+    )
+    fairness_axis.set(
+        title="Weight-normalized Jain fairness",
+        ylabel="Index",
         ylim=(0, 1.05),
     )
-    axis.legend()
+    for axis in (throughput_axis, fairness_axis):
+        axis.set_xticks(positions, labels, rotation=30, ha="right")
+    for position, value in zip(positions, fairness, strict=True):
+        if value is None:
+            fairness_axis.text(position, 0.02, "undefined", rotation=90)
+    figure.suptitle("Throughput and fairness by policy")
     figure.tight_layout()
     figure.savefig(path, dpi=140, metadata={"Software": "FairServeLab"})
     plt.close(figure)

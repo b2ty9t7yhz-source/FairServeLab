@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -38,6 +40,30 @@ class BenchmarkScenario:
     runs: tuple[BenchmarkRunSpec, ...]
 
 
+@dataclass(frozen=True, slots=True)
+class BenchmarkSuiteEntry:
+    """Provenance and output summary for one completed scenario."""
+
+    name: str
+    description: str
+    scenario_sha256: str
+    trace_sha256: str
+    run_count: int
+    output: str
+
+    def to_dict(self) -> dict[str, str | int]:
+        """Return a stable JSON-ready representation."""
+
+        return {
+            "name": self.name,
+            "description": self.description,
+            "scenario_sha256": self.scenario_sha256,
+            "trace_sha256": self.trace_sha256,
+            "run_count": self.run_count,
+            "output": self.output,
+        }
+
+
 def load_scenario(path: str | Path) -> BenchmarkScenario:
     """Load a versioned JSON benchmark scenario."""
 
@@ -48,11 +74,25 @@ def load_scenario(path: str | Path) -> BenchmarkScenario:
         raise TraceValidationError(
             f"Cannot load scenario {scenario_path}: {error}"
         ) from error
+    if not isinstance(payload, dict):
+        raise TypeError("scenario root must be an object")
     if payload.get("schema_version") != 1:
         raise ValueError("scenario schema_version must be 1")
     for field in ("name", "description", "trace", "simulation", "runs"):
         if field not in payload:
             raise ValueError(f"scenario is missing {field}")
+    name = payload["name"]
+    if not isinstance(name, str) or re.fullmatch(r"[a-z0-9][a-z0-9_-]*", name) is None:
+        raise ValueError("scenario name must be a lowercase slug")
+    description = payload["description"]
+    if not isinstance(description, str) or not description.strip():
+        raise ValueError("scenario description must be a nonempty string")
+    trace = payload["trace"]
+    if not isinstance(trace, str) or not trace.strip():
+        raise ValueError("scenario trace must be a nonempty path string")
+    simulation = payload["simulation"]
+    if not isinstance(simulation, dict):
+        raise TypeError("scenario simulation must be an object")
     if not isinstance(payload["runs"], list) or not payload["runs"]:
         raise ValueError("scenario runs must be a nonempty list")
 
@@ -84,12 +124,12 @@ def load_scenario(path: str | Path) -> BenchmarkScenario:
             )
         )
 
-    trace_path = (scenario_path.parent / payload["trace"]).resolve()
+    trace_path = (scenario_path.parent / trace).resolve()
     return BenchmarkScenario(
-        name=payload["name"],
-        description=payload["description"],
+        name=name,
+        description=description,
         trace_path=trace_path,
-        simulation=payload["simulation"],
+        simulation=simulation,
         runs=tuple(runs),
     )
 
@@ -125,3 +165,73 @@ def run_scenario(
     materialized = tuple(entries)
     write_comparison_artifacts(output, materialized)
     return materialized
+
+
+def run_benchmark_suite(
+    benchmark_root: str | Path, output_directory: str | Path
+) -> tuple[BenchmarkSuiteEntry, ...]:
+    """Run every sorted scenario and write a provenance-rich suite index."""
+
+    root = Path(benchmark_root)
+    scenario_paths = tuple(sorted((root / "scenarios").glob("*.json")))
+    if not scenario_paths:
+        raise ValueError(f"no scenario JSON files found under {root / 'scenarios'}")
+
+    output = Path(output_directory)
+    suite_entries: list[BenchmarkSuiteEntry] = []
+    names: set[str] = set()
+    for scenario_path in scenario_paths:
+        scenario = load_scenario(scenario_path)
+        if scenario.name in names:
+            raise ValueError(f"duplicate scenario name: {scenario.name}")
+        names.add(scenario.name)
+        runs = run_scenario(scenario_path, output / scenario.name)
+        suite_entries.append(
+            BenchmarkSuiteEntry(
+                name=scenario.name,
+                description=scenario.description,
+                scenario_sha256=hashlib.sha256(scenario_path.read_bytes()).hexdigest(),
+                trace_sha256=runs[0][1].trace_sha256,
+                run_count=len(runs),
+                output=scenario.name,
+            )
+        )
+
+    materialized = tuple(suite_entries)
+    _write_suite_index(output, materialized)
+    return materialized
+
+
+def _write_suite_index(output: Path, entries: tuple[BenchmarkSuiteEntry, ...]) -> None:
+    output.mkdir(parents=True, exist_ok=True)
+    run_count = sum(entry.run_count for entry in entries)
+    payload = {
+        "schema_version": 1,
+        "scenario_count": len(entries),
+        "run_count": run_count,
+        "scenarios": [entry.to_dict() for entry in entries],
+    }
+    (output / "suite.json").write_text(
+        json.dumps(payload, indent=2, sort_keys=True, allow_nan=False) + "\n",
+        encoding="utf-8",
+    )
+
+    lines = [
+        "# FairServeLab Benchmark Suite",
+        "",
+        "All results use deterministic synthetic traces and simulated logical time.",
+        "They are not production performance measurements.",
+        "",
+        f"- Scenarios: {len(entries)}",
+        f"- Policy replays: {run_count}",
+        "",
+        "| Scenario | Runs | Trace SHA-256 | Output |",
+        "| --- | ---: | --- | --- |",
+    ]
+    lines.extend(
+        f"| {entry.name} | {entry.run_count} | `{entry.trace_sha256}` | "
+        f"`{entry.output}/` |"
+        for entry in entries
+    )
+    lines.append("")
+    (output / "suite.md").write_text("\n".join(lines), encoding="utf-8")

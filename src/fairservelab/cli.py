@@ -5,11 +5,12 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
+from typing import cast
 
 from fairservelab.artifacts import write_run_artifacts
-from fairservelab.benchmark import run_scenario
+from fairservelab.benchmark import run_benchmark_suite, run_scenario
 from fairservelab.catalog import materialize_benchmark_suite
 from fairservelab.config import SchedulerName, SimulationConfig
 from fairservelab.engine import simulate
@@ -25,7 +26,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = _parser()
     arguments = parser.parse_args(argv)
     try:
-        return arguments.handler(arguments)
+        handler = cast(Callable[[argparse.Namespace], int], arguments.handler)
+        return handler(arguments)
     except (OSError, TypeError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
@@ -63,6 +65,13 @@ def _parser() -> argparse.ArgumentParser:
     benchmark.add_argument("--scenario", type=Path, required=True)
     benchmark.add_argument("--output", type=Path, required=True)
     benchmark.set_defaults(handler=_benchmark)
+
+    benchmark_suite = subparsers.add_parser(
+        "benchmark-suite", help="run every scenario in a benchmark catalog"
+    )
+    benchmark_suite.add_argument("--root", type=Path, required=True)
+    benchmark_suite.add_argument("--output", type=Path, required=True)
+    benchmark_suite.set_defaults(handler=_benchmark_suite)
 
     suite = subparsers.add_parser(
         "materialize-suite", help="write the built-in synthetic benchmark catalog"
@@ -137,6 +146,21 @@ def _benchmark(arguments: argparse.Namespace) -> int:
                 "output": str(arguments.output),
                 "runs": [label for label, _, _ in entries],
                 "trace_sha256": entries[0][1].trace_sha256,
+            },
+            sort_keys=True,
+        )
+    )
+    return 0
+
+
+def _benchmark_suite(arguments: argparse.Namespace) -> int:
+    entries = run_benchmark_suite(arguments.root, arguments.output)
+    print(
+        json.dumps(
+            {
+                "output": str(arguments.output),
+                "scenario_count": len(entries),
+                "run_count": sum(entry.run_count for entry in entries),
             },
             sort_keys=True,
         )
