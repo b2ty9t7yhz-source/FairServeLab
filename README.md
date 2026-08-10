@@ -1,0 +1,123 @@
+# FairServeLab
+
+FairServeLab is a deterministic, trace-driven experiment framework for
+comparing admission control and multi-tenant request scheduling under identical
+synthetic workloads.
+
+It replays each CSV trace with FIFO, Strict Priority, Round Robin, Deficit Round
+Robin (DRR), and Self-Clocked Fair Queueing (SCFQ), then writes request-level,
+tenant-level, queue, latency, throughput, deadline, and fairness evidence.
+
+FairServeLab is not a production rate limiter, a replacement for Envoy, or
+evidence of real server throughput. Service times are known from the offline
+trace and all reported performance is simulated logical time.
+
+## V1 capabilities
+
+- Immutable, validated request and terminal-result contracts
+- Exact lifecycle transition rules
+- UTF-8 CSV trace validation and SHA-256 provenance
+- Fixed-seed general-purpose synthetic trace generator
+- Fixed-capacity admission control
+- Deterministic completion → timeout → arrival → dispatch event ordering
+- Identical non-preemptive worker pool across policies
+- FIFO, Strict Priority, Round Robin, weighted DRR, and SCFQ
+- p50/p95/p99 latency and queueing delay
+- Accepted, rejected, timeout, and deadline-miss outcomes
+- Per-tenant throughput and slowdown
+- Weight-normalized Jain fairness
+- Queue-length time series and time-weighted average
+- JSON, CSV, JSONL, Markdown, and PNG artifacts
+- Eleven controlled synthetic benchmark scenarios
+- Unit, integration, property-based, and deterministic replay tests
+- GitHub Actions CI
+
+## Installation
+
+FairServeLab requires Python 3.11 or newer.
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -e '.[test]'
+```
+
+## Quick start
+
+Materialize the versioned built-in benchmark inputs:
+
+```bash
+.venv/bin/fairservelab materialize-suite --root benchmarks
+```
+
+Run one controlled comparison:
+
+```bash
+.venv/bin/fairservelab benchmark \
+  --scenario benchmarks/scenarios/weighted_saturation.json \
+  --output results/weighted_saturation
+```
+
+Run one scheduler directly:
+
+```bash
+.venv/bin/fairservelab run \
+  --trace benchmarks/traces/noisy_neighbor.csv \
+  --scheduler drr \
+  --workers 1 \
+  --capacity 80 \
+  --horizon 100 \
+  --drr-quantum 10 \
+  --starvation-threshold 40 \
+  --output results/noisy_neighbor-drr
+```
+
+Generate a separate fixed-seed trace:
+
+```bash
+.venv/bin/fairservelab generate \
+  --output /tmp/fairservelab-trace.csv \
+  --requests 200 \
+  --tenants 4 \
+  --seed 1729 \
+  --horizon 1000000
+```
+
+## Verification
+
+```bash
+.venv/bin/python -m ruff check .
+.venv/bin/python -m pytest
+```
+
+## Documentation
+
+- [Architecture](docs/architecture.md)
+- [Contracts](docs/contracts.md)
+- [Event semantics](docs/event-semantics.md)
+- [Scheduler specifications](docs/schedulers.md)
+- [Metrics](docs/metrics.md)
+- [Benchmark methodology](docs/benchmark-methodology.md)
+- [Limitations](docs/limitations.md)
+- [Benchmark catalog](benchmarks/README.md)
+
+## Output contract
+
+Each run writes:
+
+```text
+run.json
+requests.csv
+tenants.csv
+queue_timeseries.csv
+events.jsonl
+report.md
+plots/queue_length.png
+plots/per_tenant_service.png
+```
+
+A multi-policy scenario additionally writes `comparison.json`,
+`comparison.csv`, `comparison.md`, and three comparison plots.
+
+## License
+
+MIT

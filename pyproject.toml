@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fairservelab"
+version = "0.1.0"
+description = "Deterministic experiments for admission control and fair scheduling"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "FairServeLab Contributors" }]
+dependencies = ["matplotlib>=3.9,<4"]
+
+[project.scripts]
+fairservelab = "fairservelab.cli:main"
+
+[project.optional-dependencies]
+test = ["hypothesis>=6.120,<7", "pytest>=8,<9", "ruff>=0.9,<1"]
+
+[tool.pytest.ini_options]
+addopts = "-ra"
+testpaths = ["tests"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
