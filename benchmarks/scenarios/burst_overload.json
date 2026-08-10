@@ -1,0 +1,36 @@
+{
+  "description": "A synchronized burst that exercises bounded admission and queue timeouts.",
+  "name": "burst_overload",
+  "runs": [
+    {
+      "label": "fifo",
+      "scheduler": "fifo"
+    },
+    {
+      "label": "strict_priority",
+      "scheduler": "strict_priority"
+    },
+    {
+      "label": "round_robin",
+      "scheduler": "round_robin"
+    },
+    {
+      "label": "drr",
+      "scheduler": "drr"
+    },
+    {
+      "label": "scfq",
+      "scheduler": "scfq"
+    }
+  ],
+  "schema_version": 1,
+  "simulation": {
+    "capacity": 12,
+    "drr_quantum": 10,
+    "horizon": 80,
+    "queue_timeout": 30,
+    "starvation_threshold": 40,
+    "workers": 2
+  },
+  "trace": "../traces/burst_overload.csv"
+}

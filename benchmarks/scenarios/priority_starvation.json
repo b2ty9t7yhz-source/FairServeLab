@@ -1,0 +1,36 @@
+{
+  "description": "A low-priority request competes with sustained high-priority work.",
+  "name": "priority_starvation",
+  "runs": [
+    {
+      "label": "fifo",
+      "scheduler": "fifo"
+    },
+    {
+      "label": "strict_priority",
+      "scheduler": "strict_priority"
+    },
+    {
+      "label": "round_robin",
+      "scheduler": "round_robin"
+    },
+    {
+      "label": "drr",
+      "scheduler": "drr"
+    },
+    {
+      "label": "scfq",
+      "scheduler": "scfq"
+    }
+  ],
+  "schema_version": 1,
+  "simulation": {
+    "capacity": 60,
+    "drr_quantum": 10,
+    "horizon": 90,
+    "queue_timeout": 50,
+    "starvation_threshold": 30,
+    "workers": 1
+  },
+  "trace": "../traces/priority_starvation.csv"
+}

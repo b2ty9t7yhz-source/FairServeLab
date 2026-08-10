@@ -1,0 +1,9 @@
+{
+  "contains_patient_data": false,
+  "generation_method": "deterministic_handcrafted",
+  "request_count": 60,
+  "schema_version": 1,
+  "seed": null,
+  "source": "fairservelab_builtin_synthetic_suite",
+  "trace_sha256": "bc96c8797f2ca3d0aa0633ff45a90cb758e9318f0e9e4621f0e09526bd376553"
+}

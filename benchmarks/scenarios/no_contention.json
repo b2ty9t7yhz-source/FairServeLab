@@ -1,0 +1,36 @@
+{
+  "description": "Low load sanity check where policies should have little opportunity to differ.",
+  "name": "no_contention",
+  "runs": [
+    {
+      "label": "fifo",
+      "scheduler": "fifo"
+    },
+    {
+      "label": "strict_priority",
+      "scheduler": "strict_priority"
+    },
+    {
+      "label": "round_robin",
+      "scheduler": "round_robin"
+    },
+    {
+      "label": "drr",
+      "scheduler": "drr"
+    },
+    {
+      "label": "scfq",
+      "scheduler": "scfq"
+    }
+  ],
+  "schema_version": 1,
+  "simulation": {
+    "capacity": 20,
+    "drr_quantum": 10,
+    "horizon": 200,
+    "queue_timeout": 100,
+    "starvation_threshold": 40,
+    "workers": 2
+  },
+  "trace": "../traces/no_contention.csv"
+}

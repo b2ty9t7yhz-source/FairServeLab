@@ -1,0 +1,36 @@
+{
+  "description": "One tenant submits substantially more work than two peers.",
+  "name": "noisy_neighbor",
+  "runs": [
+    {
+      "label": "fifo",
+      "scheduler": "fifo"
+    },
+    {
+      "label": "strict_priority",
+      "scheduler": "strict_priority"
+    },
+    {
+      "label": "round_robin",
+      "scheduler": "round_robin"
+    },
+    {
+      "label": "drr",
+      "scheduler": "drr"
+    },
+    {
+      "label": "scfq",
+      "scheduler": "scfq"
+    }
+  ],
+  "schema_version": 1,
+  "simulation": {
+    "capacity": 80,
+    "drr_quantum": 10,
+    "horizon": 100,
+    "queue_timeout": null,
+    "starvation_threshold": 40,
+    "workers": 1
+  },
+  "trace": "../traces/noisy_neighbor.csv"
+}

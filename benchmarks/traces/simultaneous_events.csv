@@ -1,0 +1,4 @@
+request_id,tenant_id,arrival_time,service_time,priority,weight,deadline
+r1-running,tenant-a,0,10,1,1,
+r2-timeout,tenant-b,0,10,1,1,
+r3-arrival,tenant-c,10,5,1,1,

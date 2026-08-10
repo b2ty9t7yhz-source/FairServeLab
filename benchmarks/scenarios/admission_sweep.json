@@ -1,0 +1,37 @@
+{
+  "description": "FIFO is held fixed while only the bounded-admission capacity changes.",
+  "name": "admission_sweep",
+  "runs": [
+    {
+      "label": "fifo-k2",
+      "scheduler": "fifo",
+      "simulation_overrides": {
+        "capacity": 2
+      }
+    },
+    {
+      "label": "fifo-k6",
+      "scheduler": "fifo",
+      "simulation_overrides": {
+        "capacity": 6
+      }
+    },
+    {
+      "label": "fifo-k30",
+      "scheduler": "fifo",
+      "simulation_overrides": {
+        "capacity": 30
+      }
+    }
+  ],
+  "schema_version": 1,
+  "simulation": {
+    "capacity": 30,
+    "drr_quantum": 10,
+    "horizon": 120,
+    "queue_timeout": 80,
+    "starvation_threshold": 40,
+    "workers": 2
+  },
+  "trace": "../traces/admission_sweep.csv"
+}

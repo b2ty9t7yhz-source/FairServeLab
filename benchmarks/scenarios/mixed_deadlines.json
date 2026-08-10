@@ -1,0 +1,36 @@
+{
+  "description": "Requests include feasible, tight, impossible, and absent deadlines.",
+  "name": "mixed_deadlines",
+  "runs": [
+    {
+      "label": "fifo",
+      "scheduler": "fifo"
+    },
+    {
+      "label": "strict_priority",
+      "scheduler": "strict_priority"
+    },
+    {
+      "label": "round_robin",
+      "scheduler": "round_robin"
+    },
+    {
+      "label": "drr",
+      "scheduler": "drr"
+    },
+    {
+      "label": "scfq",
+      "scheduler": "scfq"
+    }
+  ],
+  "schema_version": 1,
+  "simulation": {
+    "capacity": 60,
+    "drr_quantum": 10,
+    "horizon": 120,
+    "queue_timeout": 60,
+    "starvation_threshold": 40,
+    "workers": 2
+  },
+  "trace": "../traces/mixed_deadlines.csv"
+}
