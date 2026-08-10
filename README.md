@@ -33,6 +33,7 @@ comparison.
 - Immutable, validated request and terminal-result contracts
 - Exact lifecycle transition rules
 - UTF-8 CSV trace validation and SHA-256 provenance
+- Scenario schema v2 with pinned trace SHA-256 preflight checks
 - Fixed-seed general-purpose synthetic trace generator
 - Fixed-capacity admission control
 - Deterministic completion → timeout → arrival → dispatch event ordering
@@ -81,6 +82,15 @@ Materialize the versioned built-in benchmark inputs:
 
 ```bash
 .venv/bin/fairservelab materialize-suite --root benchmarks
+```
+
+Validate a trace or a complete scenario without starting a simulation:
+
+```bash
+.venv/bin/fairservelab validate-trace \
+  --trace benchmarks/traces/weighted_saturation.csv
+.venv/bin/fairservelab validate-scenario \
+  --scenario benchmarks/scenarios/weighted_saturation.json
 ```
 
 Run all 11 controlled scenarios:
@@ -165,6 +175,10 @@ plots/per_tenant_service.png
 
 A multi-policy scenario additionally writes `comparison.json`,
 `comparison.csv`, `comparison.md`, and three comparison plots.
+
+Run and comparison JSON records include the FairServeLab software version and
+trace SHA-256. Scenario-driven outputs also include the exact scenario
+SHA-256.
 
 A full-suite run writes `suite.json` and `suite.md` at its root. The JSON index
 records every scenario and trace digest, replay count, and relative result

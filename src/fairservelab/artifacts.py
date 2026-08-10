@@ -13,6 +13,7 @@ import matplotlib
 matplotlib.use("Agg")
 from matplotlib import pyplot as plt  # noqa: E402
 
+from fairservelab import __version__
 from fairservelab.engine import SimulationRun
 from fairservelab.metrics import MetricsReport
 
@@ -23,6 +24,7 @@ def write_run_artifacts(
     report: MetricsReport,
     *,
     label: str | None = None,
+    scenario_sha256: str | None = None,
 ) -> Path:
     """Write all required artifacts for one policy replay."""
 
@@ -31,6 +33,7 @@ def write_run_artifacts(
     run_label = label or run.policy
     payload = {
         "schema_version": 1,
+        "software_version": __version__,
         "label": run_label,
         "policy": run.policy,
         "trace_sha256": run.trace_sha256,
@@ -41,13 +44,15 @@ def write_run_artifacts(
         "config": run.config.to_dict(),
         **report.to_dict(),
     }
+    if scenario_sha256 is not None:
+        payload["scenario_sha256"] = scenario_sha256
     _write_json(output / "run.json", payload)
     _write_requests(output / "requests.csv", run)
     _write_tenants(output / "tenants.csv", report)
     _write_queue(output / "queue_timeseries.csv", run)
     _write_events(output / "events.jsonl", run)
     (output / "report.md").write_text(
-        _run_markdown(run_label, run, report), encoding="utf-8"
+        _run_markdown(run_label, run, report, scenario_sha256), encoding="utf-8"
     )
     plots = output / "plots"
     plots.mkdir(exist_ok=True)
@@ -59,6 +64,8 @@ def write_run_artifacts(
 def write_comparison_artifacts(
     output_directory: str | Path,
     entries: Iterable[tuple[str, SimulationRun, MetricsReport]],
+    *,
+    scenario_sha256: str | None = None,
 ) -> Path:
     """Write cross-policy tables, report, and comparison plots."""
 
@@ -75,13 +82,19 @@ def write_comparison_artifacts(
         output / "comparison.json",
         {
             "schema_version": 1,
+            "software_version": __version__,
             "trace_sha256": materialized[0][1].trace_sha256,
+            **(
+                {"scenario_sha256": scenario_sha256}
+                if scenario_sha256 is not None
+                else {}
+            ),
             "runs": summaries,
         },
     )
     _write_dict_rows(output / "comparison.csv", summaries)
     (output / "comparison.md").write_text(
-        _comparison_markdown(materialized), encoding="utf-8"
+        _comparison_markdown(materialized, scenario_sha256), encoding="utf-8"
     )
     plots = output / "plots"
     plots.mkdir(exist_ok=True)
@@ -194,7 +207,12 @@ def _write_dict_rows(
         writer.writerows(rows)
 
 
-def _run_markdown(label: str, run: SimulationRun, report: MetricsReport) -> str:
+def _run_markdown(
+    label: str,
+    run: SimulationRun,
+    report: MetricsReport,
+    scenario_sha256: str | None,
+) -> str:
     summary = report.summary
     fairness = (
         "undefined" if summary.jain_fairness is None else f"{summary.jain_fairness:.6f}"
@@ -207,7 +225,9 @@ performance measurement.
 ## Provenance
 
 - Policy: `{run.policy}`
+- FairServeLab version: `{__version__}`
 - Trace SHA-256: `{run.trace_sha256}`
+{f"- Scenario SHA-256: `{scenario_sha256}`" if scenario_sha256 is not None else ""}
 - Time unit: microseconds
 - Cost source: `oracle_trace_service_time`
 - Percentile method: `nearest_rank`
@@ -242,6 +262,7 @@ performance measurement.
 
 def _comparison_markdown(
     entries: tuple[tuple[str, SimulationRun, MetricsReport], ...],
+    scenario_sha256: str | None,
 ) -> str:
     lines = [
         "# FairServeLab Policy Comparison",
@@ -249,9 +270,19 @@ def _comparison_markdown(
         "All rows replay the same trace. Values are simulated, "
         "not production measurements.",
         "",
-        "| Label | Throughput | p95 latency | Rejected | Timed out | Jain fairness |",
-        "| --- | ---: | ---: | ---: | ---: | ---: |",
+        f"- FairServeLab version: `{__version__}`",
+        f"- Trace SHA-256: `{entries[0][1].trace_sha256}`",
     ]
+    if scenario_sha256 is not None:
+        lines.append(f"- Scenario SHA-256: `{scenario_sha256}`")
+    lines.extend(
+        [
+            "",
+            "| Label | Throughput | p95 latency | Rejected | Timed out | "
+            "Jain fairness |",
+            "| --- | ---: | ---: | ---: | ---: | ---: |",
+        ]
+    )
     for label, _, report in entries:
         summary = report.summary
         fairness = (

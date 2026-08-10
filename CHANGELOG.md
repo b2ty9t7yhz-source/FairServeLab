@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Added scenario schema v2 with required trace SHA-256 pinning.
+- Added trace and scenario preflight validation commands.
+- Added software and scenario provenance to generated benchmark artifacts.
+- Preserved read compatibility for unpinned schema v1 scenarios.
+
 ## 0.1.0 — 2026-08-10
 
 - Added immutable request and terminal-result contracts.

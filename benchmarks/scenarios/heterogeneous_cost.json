@@ -23,7 +23,7 @@
       "scheduler": "scfq"
     }
   ],
-  "schema_version": 1,
+  "schema_version": 2,
   "simulation": {
     "capacity": 80,
     "drr_quantum": 20,
@@ -32,5 +32,6 @@
     "starvation_threshold": 40,
     "workers": 1
   },
-  "trace": "../traces/heterogeneous_cost.csv"
+  "trace": "../traces/heterogeneous_cost.csv",
+  "trace_sha256": "6e897377355a67c42f1886452abb282204a0ebdc57b9765df85fe1506d15d4db"
 }

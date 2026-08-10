@@ -7,6 +7,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from fairservelab import __version__
 from fairservelab.config import SchedulerName
 from fairservelab.contracts import Request
 from fairservelab.traces import write_trace
@@ -32,6 +33,7 @@ def materialize_benchmark_suite(root: str | Path) -> tuple[Path, ...]:
             trace_directory / f"{name}.manifest.json",
             {
                 "schema_version": 1,
+                "software_version": __version__,
                 "source": "fairservelab_builtin_synthetic_suite",
                 "seed": None,
                 "generation_method": "deterministic_handcrafted",
@@ -44,10 +46,11 @@ def materialize_benchmark_suite(root: str | Path) -> tuple[Path, ...]:
         _write_json(
             scenario_path,
             {
-                "schema_version": 1,
+                "schema_version": 2,
                 "name": name,
                 "description": definition["description"],
                 "trace": f"../traces/{name}.csv",
+                "trace_sha256": digest,
                 "simulation": definition["simulation"],
                 "runs": definition["runs"],
             },

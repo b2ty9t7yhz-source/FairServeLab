@@ -23,7 +23,7 @@
       "scheduler": "scfq"
     }
   ],
-  "schema_version": 1,
+  "schema_version": 2,
   "simulation": {
     "capacity": 60,
     "drr_quantum": 10,
@@ -32,5 +32,6 @@
     "starvation_threshold": 30,
     "workers": 1
   },
-  "trace": "../traces/priority_starvation.csv"
+  "trace": "../traces/priority_starvation.csv",
+  "trace_sha256": "031a915bbad017176e8c6d883616cfc9d8e76229d08e187dbae766009ee0ee72"
 }

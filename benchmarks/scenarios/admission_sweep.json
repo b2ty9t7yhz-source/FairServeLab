@@ -24,7 +24,7 @@
       }
     }
   ],
-  "schema_version": 1,
+  "schema_version": 2,
   "simulation": {
     "capacity": 30,
     "drr_quantum": 10,
@@ -33,5 +33,6 @@
     "starvation_threshold": 40,
     "workers": 2
   },
-  "trace": "../traces/admission_sweep.csv"
+  "trace": "../traces/admission_sweep.csv",
+  "trace_sha256": "2a3301b3ee3c57986dfb26e699632b0c5459b4addfd5b765d777b962801990ed"
 }

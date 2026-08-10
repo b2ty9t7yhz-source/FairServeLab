@@ -33,7 +33,7 @@ capacity, horizon, request costs, and trace bytes remain fixed across policies.
 - Trace SHA-256:
   `bc96c8797f2ca3d0aa0633ff45a90cb758e9318f0e9e4621f0e09526bd376553`
 - Scenario SHA-256:
-  `6ac90f76ba0574ad19cdce0337a38319d91281f65211b7c752bfd746af5575ee`
+  `c885a2111222a889d689b516991f8340f225225ad5ac811e9f510261814e510a`
 
 | Policy | Completed by horizon | Throughput | p95 latency | Weighted Jain fairness |
 | --- | ---: | ---: | ---: | ---: |
@@ -58,7 +58,7 @@ in-system capacity (`queued + running`).
 - Trace SHA-256:
   `2a3301b3ee3c57986dfb26e699632b0c5459b4addfd5b765d777b962801990ed`
 - Scenario SHA-256:
-  `5e5c1c1bf4cabe0e47512800df8a7745c099d8e9076b72a7da339f4155660e41`
+  `34791c1c5f619e6953a53ae0337ecf46a1f4c64c209782672d023b5144f0e231`
 
 | Capacity | Completed by horizon | Rejected | Timed out | p95 latency |
 | ---: | ---: | ---: | ---: | ---: |
@@ -79,6 +79,8 @@ The automated test suite protects these claims by checking:
 - the catalog contains exactly 11 scenarios and 53 declared replays;
 - a freshly materialized catalog is byte-identical to every committed scenario,
   trace, and manifest;
+- every built-in schema v2 scenario pins and verifies its trace digest before
+  replay;
 - both representative trace digests match their versioned inputs;
 - weighted-saturation fairness values remain stable;
 - admission-sweep rejection, timeout, and latency values remain stable; and

@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from fairservelab import __version__
 from fairservelab.artifacts import (
     write_comparison_artifacts,
     write_run_artifacts,
@@ -17,7 +18,9 @@ from fairservelab.config import SchedulerName, SimulationConfig
 from fairservelab.engine import SimulationRun, simulate
 from fairservelab.metrics import MetricsReport, calculate_metrics
 from fairservelab.schedulers import create_scheduler
-from fairservelab.traces import TraceValidationError, load_trace
+from fairservelab.traces import TraceData, TraceValidationError, load_trace
+
+_SHA256_PATTERN = re.compile(r"[0-9a-f]{64}")
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,9 +36,11 @@ class BenchmarkRunSpec:
 class BenchmarkScenario:
     """A validated trace, base configuration, and comparison run list."""
 
+    schema_version: int
     name: str
     description: str
     trace_path: Path
+    expected_trace_sha256: str | None
     simulation: dict[str, Any]
     runs: tuple[BenchmarkRunSpec, ...]
 
@@ -45,6 +50,7 @@ class BenchmarkSuiteEntry:
     """Provenance and output summary for one completed scenario."""
 
     name: str
+    schema_version: int
     description: str
     scenario_sha256: str
     trace_sha256: str
@@ -56,11 +62,42 @@ class BenchmarkSuiteEntry:
 
         return {
             "name": self.name,
+            "schema_version": self.schema_version,
             "description": self.description,
             "scenario_sha256": self.scenario_sha256,
             "trace_sha256": self.trace_sha256,
             "run_count": self.run_count,
             "output": self.output,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class ScenarioValidation:
+    """Structured preflight result for one scenario and its trace."""
+
+    name: str
+    schema_version: int
+    software_version: str
+    scenario_sha256: str
+    trace_sha256: str
+    trace_digest_pinned: bool
+    request_count: int
+    tenant_count: int
+    run_count: int
+
+    def to_dict(self) -> dict[str, str | int | bool]:
+        """Return a stable JSON-ready representation."""
+
+        return {
+            "name": self.name,
+            "schema_version": self.schema_version,
+            "software_version": self.software_version,
+            "scenario_sha256": self.scenario_sha256,
+            "trace_sha256": self.trace_sha256,
+            "trace_digest_pinned": self.trace_digest_pinned,
+            "request_count": self.request_count,
+            "tenant_count": self.tenant_count,
+            "run_count": self.run_count,
         }
 
 
@@ -76,8 +113,13 @@ def load_scenario(path: str | Path) -> BenchmarkScenario:
         ) from error
     if not isinstance(payload, dict):
         raise TypeError("scenario root must be an object")
-    if payload.get("schema_version") != 1:
-        raise ValueError("scenario schema_version must be 1")
+    schema_version = payload.get("schema_version")
+    if (
+        isinstance(schema_version, bool)
+        or not isinstance(schema_version, int)
+        or schema_version not in (1, 2)
+    ):
+        raise ValueError("scenario schema_version must be 1 or 2")
     for field in ("name", "description", "trace", "simulation", "runs"):
         if field not in payload:
             raise ValueError(f"scenario is missing {field}")
@@ -90,6 +132,14 @@ def load_scenario(path: str | Path) -> BenchmarkScenario:
     trace = payload["trace"]
     if not isinstance(trace, str) or not trace.strip():
         raise ValueError("scenario trace must be a nonempty path string")
+    expected_trace_sha256 = payload.get("trace_sha256")
+    if schema_version == 2 and expected_trace_sha256 is None:
+        raise ValueError("scenario schema v2 requires trace_sha256")
+    if expected_trace_sha256 is not None and (
+        not isinstance(expected_trace_sha256, str)
+        or _SHA256_PATTERN.fullmatch(expected_trace_sha256) is None
+    ):
+        raise ValueError("scenario trace_sha256 must be 64 lowercase hex characters")
     simulation = payload["simulation"]
     if not isinstance(simulation, dict):
         raise TypeError("scenario simulation must be an object")
@@ -126,11 +176,37 @@ def load_scenario(path: str | Path) -> BenchmarkScenario:
 
     trace_path = (scenario_path.parent / trace).resolve()
     return BenchmarkScenario(
+        schema_version=schema_version,
         name=name,
         description=description,
         trace_path=trace_path,
+        expected_trace_sha256=expected_trace_sha256,
         simulation=simulation,
         runs=tuple(runs),
+    )
+
+
+def validate_scenario(path: str | Path) -> ScenarioValidation:
+    """Validate scenario controls, configuration, trace, and pinned digest."""
+
+    scenario_path = Path(path)
+    scenario = load_scenario(scenario_path)
+    trace = load_trace(scenario.trace_path)
+    _require_expected_trace_digest(scenario, trace)
+    for run_spec in scenario.runs:
+        values = dict(scenario.simulation)
+        values.update(run_spec.simulation_overrides)
+        SimulationConfig(**values)
+    return ScenarioValidation(
+        name=scenario.name,
+        schema_version=scenario.schema_version,
+        software_version=__version__,
+        scenario_sha256=hashlib.sha256(scenario_path.read_bytes()).hexdigest(),
+        trace_sha256=trace.sha256,
+        trace_digest_pinned=scenario.expected_trace_sha256 is not None,
+        request_count=len(trace.requests),
+        tenant_count=len({request.tenant_id for request in trace.requests}),
+        run_count=len(scenario.runs),
     )
 
 
@@ -141,6 +217,8 @@ def run_scenario(
 
     scenario = load_scenario(scenario_path)
     trace = load_trace(scenario.trace_path)
+    _require_expected_trace_digest(scenario, trace)
+    scenario_sha256 = hashlib.sha256(Path(scenario_path).read_bytes()).hexdigest()
     entries = []
     output = Path(output_directory)
     for run_spec in scenario.runs:
@@ -160,10 +238,11 @@ def run_scenario(
             run,
             report,
             label=run_spec.label,
+            scenario_sha256=scenario_sha256,
         )
         entries.append((run_spec.label, run, report))
     materialized = tuple(entries)
-    write_comparison_artifacts(output, materialized)
+    write_comparison_artifacts(output, materialized, scenario_sha256=scenario_sha256)
     return materialized
 
 
@@ -189,6 +268,7 @@ def run_benchmark_suite(
         suite_entries.append(
             BenchmarkSuiteEntry(
                 name=scenario.name,
+                schema_version=scenario.schema_version,
                 description=scenario.description,
                 scenario_sha256=hashlib.sha256(scenario_path.read_bytes()).hexdigest(),
                 trace_sha256=runs[0][1].trace_sha256,
@@ -207,6 +287,7 @@ def _write_suite_index(output: Path, entries: tuple[BenchmarkSuiteEntry, ...]) -
     run_count = sum(entry.run_count for entry in entries)
     payload = {
         "schema_version": 1,
+        "software_version": __version__,
         "scenario_count": len(entries),
         "run_count": run_count,
         "scenarios": [entry.to_dict() for entry in entries],
@@ -235,3 +316,13 @@ def _write_suite_index(output: Path, entries: tuple[BenchmarkSuiteEntry, ...]) -
     )
     lines.append("")
     (output / "suite.md").write_text("\n".join(lines), encoding="utf-8")
+
+
+def _require_expected_trace_digest(
+    scenario: BenchmarkScenario, trace: TraceData
+) -> None:
+    expected = scenario.expected_trace_sha256
+    if expected is not None and trace.sha256 != expected:
+        raise TraceValidationError(
+            f"Trace SHA-256 mismatch: expected {expected}, observed {trace.sha256}"
+        )

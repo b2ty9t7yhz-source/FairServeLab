@@ -1,8 +1,10 @@
+import hashlib
 import json
 from pathlib import Path
 
 from PIL import Image
 
+from fairservelab import __version__
 from fairservelab.artifacts import write_run_artifacts
 from fairservelab.benchmark import load_scenario, run_scenario
 from fairservelab.catalog import materialize_benchmark_suite
@@ -45,6 +47,8 @@ def test_run_artifacts_are_complete_and_images_are_valid(tmp_path: Path) -> None
     }
     payload = json.loads((output / "run.json").read_text(encoding="utf-8"))
     assert payload["cost_source"] == "oracle_trace_service_time"
+    assert payload["software_version"] == __version__
+    assert "scenario_sha256" not in payload
     for image_path in (output / "plots").glob("*.png"):
         with Image.open(image_path) as image:
             image.verify()
@@ -78,6 +82,17 @@ def test_catalog_has_eleven_scenarios_and_deterministic_artifacts(
         assert (first_output / relative_path).read_bytes() == (
             second_output / relative_path
         ).read_bytes()
+    scenario_sha256 = hashlib.sha256(scenarios[-1].read_bytes()).hexdigest()
+    comparison = json.loads(
+        (first_output / "comparison.json").read_text(encoding="utf-8")
+    )
+    run_payload = json.loads(
+        (first_output / "runs" / "fifo" / "run.json").read_text(encoding="utf-8")
+    )
+    assert comparison["software_version"] == __version__
+    assert comparison["scenario_sha256"] == scenario_sha256
+    assert run_payload["software_version"] == __version__
+    assert run_payload["scenario_sha256"] == scenario_sha256
 
 
 def test_versioned_catalog_matches_materialized_catalog(tmp_path: Path) -> None:

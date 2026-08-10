@@ -9,8 +9,13 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import cast
 
+from fairservelab import __version__
 from fairservelab.artifacts import write_run_artifacts
-from fairservelab.benchmark import run_benchmark_suite, run_scenario
+from fairservelab.benchmark import (
+    run_benchmark_suite,
+    run_scenario,
+    validate_scenario,
+)
 from fairservelab.catalog import materialize_benchmark_suite
 from fairservelab.config import SchedulerName, SimulationConfig
 from fairservelab.engine import simulate
@@ -39,6 +44,18 @@ def _parser() -> argparse.ArgumentParser:
         description="Deterministic admission-control and scheduling experiments.",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
+
+    validate_trace = subparsers.add_parser(
+        "validate-trace", help="validate a trace without running a simulation"
+    )
+    validate_trace.add_argument("--trace", type=Path, required=True)
+    validate_trace.set_defaults(handler=_validate_trace)
+
+    validate_scenario_parser = subparsers.add_parser(
+        "validate-scenario", help="validate scenario controls and pinned trace"
+    )
+    validate_scenario_parser.add_argument("--scenario", type=Path, required=True)
+    validate_scenario_parser.set_defaults(handler=_validate_scenario)
 
     generate = subparsers.add_parser("generate", help="generate a fixed-seed trace")
     generate.add_argument("--output", type=Path, required=True)
@@ -106,6 +123,7 @@ def _generate(arguments: argparse.Namespace) -> int:
         json.dumps(
             {
                 "schema_version": 1,
+                "software_version": __version__,
                 "generator": config.to_dict(),
                 "trace_sha256": digest,
                 "contains_patient_data": False,
@@ -119,6 +137,33 @@ def _generate(arguments: argparse.Namespace) -> int:
     print(
         json.dumps({"trace": str(arguments.output), "sha256": digest}, sort_keys=True)
     )
+    return 0
+
+
+def _validate_trace(arguments: argparse.Namespace) -> int:
+    trace = load_trace(arguments.trace)
+    requests = trace.requests
+    print(
+        json.dumps(
+            {
+                "first_arrival": requests[0].arrival_time,
+                "last_arrival": requests[-1].arrival_time,
+                "request_count": len(requests),
+                "schema_version": 1,
+                "software_version": __version__,
+                "tenant_count": len({request.tenant_id for request in requests}),
+                "total_service_time": sum(request.service_time for request in requests),
+                "trace_sha256": trace.sha256,
+            },
+            sort_keys=True,
+        )
+    )
+    return 0
+
+
+def _validate_scenario(arguments: argparse.Namespace) -> int:
+    validation = validate_scenario(arguments.scenario)
+    print(json.dumps(validation.to_dict(), sort_keys=True))
     return 0
 
 

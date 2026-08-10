@@ -23,7 +23,7 @@
       "scheduler": "scfq"
     }
   ],
-  "schema_version": 1,
+  "schema_version": 2,
   "simulation": {
     "capacity": 12,
     "drr_quantum": 10,
@@ -32,5 +32,6 @@
     "starvation_threshold": 40,
     "workers": 2
   },
-  "trace": "../traces/burst_overload.csv"
+  "trace": "../traces/burst_overload.csv",
+  "trace_sha256": "b04a8b368786271f16d9651f3d7bffbfe40de886bd6d265ab48b46b3ff477f84"
 }

@@ -23,7 +23,7 @@
       "scheduler": "scfq"
     }
   ],
-  "schema_version": 1,
+  "schema_version": 2,
   "simulation": {
     "capacity": 80,
     "drr_quantum": 10,
@@ -32,5 +32,6 @@
     "starvation_threshold": 40,
     "workers": 1
   },
-  "trace": "../traces/noisy_neighbor.csv"
+  "trace": "../traces/noisy_neighbor.csv",
+  "trace_sha256": "4cf5c00db21d748aacf8de1cef971404983529ba608557cd6dd604b1b5883968"
 }

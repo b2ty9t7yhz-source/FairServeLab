@@ -4,6 +4,7 @@
   "request_count": 30,
   "schema_version": 1,
   "seed": null,
+  "software_version": "0.1.0",
   "source": "fairservelab_builtin_synthetic_suite",
   "trace_sha256": "2a3301b3ee3c57986dfb26e699632b0c5459b4addfd5b765d777b962801990ed"
 }

@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from fairservelab import __version__
 from fairservelab.cli import main
 
 
@@ -38,6 +39,12 @@ def test_generate_and_run_commands(
     assert len(generated["sha256"]) == 64
     assert trace_path.is_file()
     assert trace_path.with_suffix(".manifest.json").is_file()
+
+    assert main(["validate-trace", "--trace", str(trace_path)]) == 0
+    validated = json.loads(capsys.readouterr().out)
+    assert validated["request_count"] == 12
+    assert validated["tenant_count"] == 3
+    assert validated["trace_sha256"] == generated["sha256"]
 
     output = tmp_path / "run"
     assert (
@@ -79,6 +86,18 @@ def test_materialize_and_benchmark_commands(
 
     output = tmp_path / "comparison"
     scenario = benchmark_root / "scenarios" / "no_contention.json"
+    assert main(["validate-scenario", "--scenario", str(scenario)]) == 0
+    validated = json.loads(capsys.readouterr().out)
+    assert validated["schema_version"] == 2
+    assert validated["software_version"] == __version__
+    assert validated["trace_digest_pinned"] is True
+    assert validated["request_count"] == 15
+    assert validated["tenant_count"] == 3
+    assert validated["run_count"] == 5
+    assert (
+        validated["trace_sha256"]
+        == json.loads(scenario.read_text(encoding="utf-8"))["trace_sha256"]
+    )
     assert (
         main(
             [
